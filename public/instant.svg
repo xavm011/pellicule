@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 680">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f8a15e"/><stop offset="1" stop-color="#d94316"/></linearGradient>
+<linearGradient id="metal" x2=".2" y2="1"><stop stop-color="#fff5d8"/><stop offset="1" stop-color="#b8aa94"/></linearGradient>
+<radialGradient id="glass" cx=".35" cy=".2"><stop stop-color="#57817b"/><stop offset=".55" stop-color="#1b3030"/><stop offset="1" stop-color="#090e11"/></radialGradient>
+<filter id="grain"><feTurbulence baseFrequency=".67" numOctaves="3" stitchTiles="stitch"/></filter>
+<pattern id="rib" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 0v6" stroke="#958d7e" stroke-width="2"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h600v680H0z"/>
+<circle cx="306" cy="298" r="220" fill="#ffdb99"/>
+<path fill="#9e3216" d="M0 587L600 442v238H0z"/>
+<g transform="rotate(-13 300 340)">
+<path d="M-20 240Q57 223 97 329M498 332Q598 314 614 219" fill="none" stroke="#1b1916" stroke-width="15"/>
+<rect x="101" y="227" width="74" height="36" rx="6" fill="#282421"/>
+<rect x="103" y="230" width="70" height="22" fill="url(#rib)"/>
+<rect x="435" y="229" width="53" height="32" rx="6" fill="#282421"/>
+<rect x="438" y="231" width="47" height="20" fill="url(#rib)"/>
+<rect x="79" y="251" width="442" height="240" rx="22" fill="#171716"/>
+<path fill="url(#metal)" d="M79 318v-47q0-20 20-20h122l36-54h103l41 54h100q20 0 20 20v47zM79 464h442v8q0 17-22 17H99q-20 0-20-17z"/>
+<path fill="#1e1d1b" d="M226 265l36-62h93l41 62z"/>
+<text x="309" y="244" text-anchor="middle" fill="#fff5df" font-family="Georgia" font-size="24" font-weight="bold">Pellicule</text>
+<rect x="102" y="270" width="72" height="29" rx="5" fill="#282725"/>
+<path d="M108 275h57v18h-57z" fill="url(#rib)"/>
+<circle cx="472" cy="284" r="12" fill="#e24f21"/>
+<g transform="translate(308 377)">
+<circle r="123" fill="#121212" stroke="#ada38e" stroke-width="6"/>
+<circle r="116" fill="none" stroke="#666157" stroke-width="6" stroke-dasharray="2 5"/>
+<circle r="100" stroke="#d1bea2" stroke-width="2" fill="#242424"/>
+<circle r="83" stroke="#070909" stroke-width="14" fill="url(#glass)"/>
+<circle r="57" fill="none" stroke="#778780"/>
+<circle r="39" fill="#080909"/>
+<ellipse cx="-24" cy="-38" rx="30" ry="13" transform="rotate(-24)" fill="#fff4cc" opacity=".45"/>
+<circle cx="36" cy="46" r="10" fill="#ff7940" opacity=".58"/>
+</g></g>
+<rect width="100%" height="100%" filter="url(#grain)" opacity=".21" style="mix-blend-mode:multiply"/>
+</svg>

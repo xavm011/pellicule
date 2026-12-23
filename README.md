@@ -1,46 +1,85 @@
-# Pellicule · 01 — La galerie
+<img align="right" src="public/instant.svg" width="190" alt="Pellicule film camera illustration">
 
-## Préparer Supabase
+# Pellicule
 
-1. Utiliser un projet dédié, sans anciennes politiques Storage permissives. Conserver la confirmation des e-mails et les protections existantes.
-2. Dans Authentication → Sign In / Providers, activer Allow anonymous sign-ins et enregistrer. L’organisateur et les invités reçoivent chacun une session anonyme. Le créateur est enregistré comme propriétaire. Effacer les données du navigateur fait perdre cette identité. Conserver le lien pour rejoindre la galerie.
-3. Dans SQL Editor → New query, copier tout le fichier supabase/migrations/001_pellicule.sql et cliquer sur Run une fois. Le script s’exécute en transaction. Ne pas ignorer une erreur. Vérifier les tables events, participants et photos avec RLS activée, puis Storage → pellicule, privé, 5 Mio (5 242 880 octets), JPEG/PNG/WebP. Ne pas ajouter de politique générale.
-4. Dans Connect, copier Project URL. Dans Settings → API Keys, copier la clé Publishable qui commence par sb_publishable_. Ne jamais saisir de secret, de clé service_role ni de mot de passe dans le projet.
-5. Avec Node 22.12+ ou 24 LTS, dans le dossier du projet, exécuter npm install puis cp .env.example .env.local. Remplir les deux lignes du fichier .env.local avec respectivement l’URL et la clé publique. Redémarrer Vite après toute modification.
-6. Lancer npm run build puis npm run dev. Ouvrir l’adresse affichée. Après validation, versionner package-lock.json avec Git.
+**One shared photo album for every event.**
 
-## Recette sur données réelles
+Guests scan a QR code, take or choose a photo on their phone, and see it appear on the big screen. No app download or registration form required.
 
-- Créer une soirée, copier le lien complet avec son fragment #. Toute personne disposant de ce lien peut rejoindre et repartager la soirée. La révocation de l’invitation bloque les nouvelles adhésions, les membres conservent leurs droits.
-- Ouvrir en navigation privée, choisir une vraie photo JPEG de moins de 5 Mo. Vérifier sa présence après rechargement et chez le créateur sous 30 secondes. Contrôler dans Supabase deux participants distincts, une ligne photos et le fichier correspondant dans Storage.
-- Tester un lien avec un caractère modifié dans une session vierge, puis une image de plus de 5 Mo. Vérifier les refus. Pour vérifier RLS indépendamment du navigateur, utiliser SQL Editor avec le script ci-dessous en remplaçant le texte entre chevrons par l’UUID d’un utilisateur Auth qui n’a rejoint aucune soirée. Les trois résultats doivent être vides.
+**[Open Pellicule](https://pellicule-xavier.vercel.app/)** · [Try the demo flow](#try-it-with-two-devices) · [Run locally](#run-locally)
 
-```sql
-begin;
-set local role authenticated;
-select set_config('request.jwt.claim.sub','<UUID>',true);
-select * from public.events;
-select * from public.photos;
-select name from storage.objects where bucket_id='pellicule';
-rollback;
-```
+Built by Xavier Mortera at the AI First Paris hackathon in December 2026. The interface is in French.
 
-- Pour un téléphone sur le même Wi-Fi privé de confiance, lancer npm run dev -- --host 0.0.0.0 et ouvrir l’adresse Network sur le Mac avant de créer la soirée. Copier manuellement le lien si HTTP empêche l’accès au presse-papiers. Ne pas exposer Vite sur Internet.
+<br clear="right">
 
-## Limites du palier
+## Why Pellicule?
 
-Les liens signés expirent après 90 secondes. La galerie recharge toutes les 30 secondes. Le navigateur vérifie le décodage, Storage applique la taille et le type MIME déclaré, sans inspection approfondie du contenu. Si la seconde écriture échoue, finaliser l’ajout avant de quitter la page pour éviter un fichier orphelin. Le palier 2 ajoute le QR et la publication Vercel. La modération arrive au palier 3. Avant ouverture publique, prévoir une protection anti-abus pour les connexions anonymes.
+After a party, photos are scattered across phones and group chats. Pellicule collects them in one place while the event is happening. The same album powers a mobile gallery and a full-screen slideshow.
 
-## Palier 2 — Vercel
+## Try it with two devices
 
-Avec .env.local renseigné, lancer npm run deploy. Choisir son compte personnel et créer un projet statique pellicule-xavier à la première publication. Garder le dossier ./ et le préréglage Other, sans commande de build distante. Le dossier .publish contient la copie du build et le lien au projet Vercel pour les publications suivantes. Ne jamais le versionner. Conserver le même dossier local. Si un autre nom est nécessaire, utiliser le domaine Production indiqué par Vercel.
+1. **On a laptop**, select **Créer une soirée**, enter a name and date, then open **Mur photo**. Keep the original browser session open for organizer controls.
+2. **On a phone**, scan the QR code. Alternatively, open [Pellicule](https://pellicule-xavier.vercel.app/), select **Rejoindre une soirée**, and enter the six-character code the organizer gets from **Afficher le code**.
+3. **Add a photo** with **Ajouter une photo**. The wall checks for updates every four seconds and advances every six seconds. Use the arrow keys to navigate or **Pause** to hold a photo.
+4. **Test moderation** on the laptop. Exit the wall, choose **Masquer**, then refresh the phone gallery. Restore the photo from **Photos masquées**.
 
-Pour retrouver une soirée existante, remplacer uniquement http://localhost:5173 dans son lien par l’origine HTTPS de production. Garder le fragment # complet. Le navigateur utilise une session différente sur ce domaine. Le créateur d’une soirée locale conserve donc son identité sur localhost. Pour un nouvel événement, créer la soirée directement en production.
+Use a test image you own. Uploads are visible to album members immediately, before moderation.
 
-Afficher le QR code sur le Mac depuis cette page HTTPS. Sur un téléphone en 4G, scanner, envoyer une image et vérifier son arrivée sur le Mac dans les 30 secondes. Ne diffuser le QR qu’aux invités.
+## How it works
 
-## Palier 3 — Modération
+| Component | Responsibility |
+| --- | --- |
+| React, TypeScript and Vite | Mobile gallery, QR codes, event creation and slideshow |
+| Vercel | Serves the compiled web app |
+| Supabase Auth | Creates an anonymous session for each browser |
+| PostgreSQL | Stores events, membership, photo paths and visibility. Row-level security controls access. |
+| Supabase Storage | Stores the images in a private bucket and serves them through short-lived signed URLs |
 
-Dans Supabase, exécuter supabase/migrations/002_moderation.sql après 001. Le test intégré annule ses changements de visibilité et de participation. Si le résultat indique un test en attente, rejoindre depuis un deuxième navigateur, ajouter une photo puis relancer 002. En cas d’erreur, ne pas déployer.
+## Access and limits
 
-Lancer npm run deploy. Depuis le navigateur créateur, masquer une photo et actualiser la galerie invitée. Vérifier son absence puis la restaurer depuis Photos masquées. Les liens déjà émis restent valides jusqu’à expiration (15 minutes pour la version précédente). Les copies téléchargées restent accessibles.
+- Anyone with a valid invitation can join and share it. Short codes last 24 hours. Expiration does not revoke existing membership. Code entry is limited to ten attempts per anonymous user every five minutes.
+- The creator's anonymous session holds organizer permissions. Clearing browser data can remove access to those controls.
+- Guests upload one JPEG, PNG or WebP at a time, up to 5 MiB. Storage checks the declared content type. The browser checks that the image decodes.
+- Only the organizer can hide or restore a photo. Hidden files remain in storage. Previously issued links can stay valid for up to 90 seconds, and downloaded copies remain available.
+- Before a large public rollout, add organizer account recovery, upload quotas and abuse protection across sessions.
+
+## Run locally
+
+Use Node.js 22.12+ or 24 LTS, npm and a dedicated Supabase project.
+
+1. Enable anonymous sign-ins in Supabase Auth.
+2. In the Supabase SQL Editor, run each complete migration once in order on a fresh project.
+
+   | Migration | Purpose |
+   | --- | --- |
+   | [001_pellicule.sql](supabase/migrations/001_pellicule.sql) | Events, membership, invitations, private bucket and access policies |
+   | [002_moderation.sql](supabase/migrations/002_moderation.sql) | Organizer controls and visibility checks |
+   | [003_codes.sql](supabase/migrations/003_codes.sql) | Temporary access codes and rate limiting |
+
+3. Install dependencies and create your local configuration.
+
+   ```sh
+   npm ci
+   cp .env.example .env.local
+   ```
+
+4. Fill in `.env.local` with your project URL and publishable key.
+
+   ```dotenv
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+   ```
+
+   Never put a secret or service-role key in the frontend. Keep local credentials out of Git.
+
+5. Run `npm run dev`. To check the production build, run `npm run build` followed by `npm run preview`.
+
+## Verify and deploy
+
+Test with separate organizer and guest browser profiles. Confirm that invalid invitations fail, that guests have no moderation controls and that hidden photos leave the guest gallery. If migration 002 skipped its permission checks on an empty project, rerun it after adding a guest and a visible photo.
+
+`npm run deploy` builds the app and publishes a static copy to **Vercel production**. On first use, select the intended Vercel project and use the Other preset with no remote build command. Keep the local `.publish` directory for subsequent deployments.
+
+Create the live event on the HTTPS domain before sharing the QR code. A localhost session does not carry over to the production domain.
+
+[Third-party notices](public/licenses.txt)
